@@ -14,11 +14,49 @@ pub type Vec3 = [f64; 3];
 /// Sampel yang bukan anggota diabaikan. Skalar `NaN` atau ±∞ membuat hasil `false`.
 /// Hasil `true` hanya berlaku untuk sampel yang diperiksa.
 pub fn is_subspace_under_samples(
-    _in_set: impl Fn(Vec3) -> bool,
-    _samples: &[Vec3],
-    _scalars: &[f64],
+    in_set: impl Fn(Vec3) -> bool,
+    samples: &[Vec3],
+    scalars: &[f64],
 ) -> bool {
-    todo!("Periksa vektor nol, kemudian penjumlahan dan perkalian skalar pada setiap sampel anggota.")
+    // 1. Tolak jika ada skalar NaN atau ±∞
+    if scalars.iter().any(|k| !k.is_finite()) {
+        return false;
+    }
+
+    // 2. Syarat 1: vektor nol harus menjadi anggota himpunan
+    if !in_set([0.0, 0.0, 0.0]) {
+        return false;
+    }
+
+    // Abaikan sampel yang bukan anggota himpunan
+    let members: Vec<Vec3> = samples
+        .iter()
+        .copied()
+        .filter(|&v| in_set(v))
+        .collect();
+
+    // 3. Syarat 2: untuk setiap pasangan anggota u dan v, u + v juga anggota
+    for &u in &members {
+        for &v in &members {
+            let sum = [u[0] + v[0], u[1] + v[1], u[2] + v[2]];
+            if !in_set(sum) {
+                return false;
+            }
+        }
+    }
+
+    // 4. Syarat 3: untuk setiap skalar k dan anggota u, k * u juga anggota
+    for &k in scalars {
+        for &u in &members {
+            let scaled = [k * u[0], k * u[1], k * u[2]];
+            if !in_set(scaled) {
+                return false;
+            }
+        }
+    }
+
+    true
+
 }
 
 /// PROGRAM 10 (Minggu 12): Ortogonalisasi dan normalisasi Gram-Schmidt di R^3.
@@ -28,8 +66,39 @@ pub fn is_subspace_under_samples(
 /// Tanda tiap vektor basis bebas.
 /// Kembalikan `None` jika ada residual yang normanya <= EPS atau ada masukan
 /// yang tidak berhingga.
-pub fn gram_schmidt_3d(_v1: Vec3, _v2: Vec3, _v3: Vec3) -> Option<[Vec3; 3]> {
-    todo!("Kurangi proyeksi pada basis yang sudah ortonormal, lalu normalisasi tiap vektor.")
+pub fn gram_schmidt_3d(v1: Vec3, v2: Vec3, v3: Vec3) -> Option<[Vec3; 3]> {
+    let is_finite_vec = |v: Vec3| v.iter().all(|x| x.is_finite());
+    let dot = |a: Vec3, b: Vec3| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let norm = |a: Vec3| dot(a, a).sqrt();
+    let sub_proj = |v: Vec3, e: Vec3| {
+        let proj = dot(v, e);
+        [v[0] - proj * e[0], v[1] - proj * e[1], v[2] - proj * e[2]]
+    };
+    let normalize = |v: Vec3| -> Option<Vec3> {
+        let n = norm(v);
+        if !n.is_finite() || n <= EPS {
+            return None;
+        }
+        Some([v[0] / n, v[1] / n, v[2] / n])
+    };
+
+    // 1. Tolak masukan yang mengandung NaN atau ±∞
+    if !is_finite_vec(v1) || !is_finite_vec(v2) || !is_finite_vec(v3) {
+        return None;
+    }
+
+    // 2. Normalisasi v1 -> e1
+    let e1 = normalize(v1)?;
+
+    // 3. Proyeksi v2 terhadap e1 -> e2
+    let u2 = sub_proj(v2, e1);
+    let e2 = normalize(u2)?;
+
+    // 4. Proyeksi v3 terhadap e1 lalu e2 (Modified Gram-Schmidt) -> e3
+    let u3 = sub_proj(sub_proj(v3, e1), e2);
+    let e3 = normalize(u3)?;
+
+    Some([e1, e2, e3])
 }
 
 /// PROGRAM 11 (Minggu 13): Transformasi linear pada vektor, T(v) = A v.
