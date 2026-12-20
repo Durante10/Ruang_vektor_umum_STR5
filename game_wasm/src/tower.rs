@@ -104,16 +104,34 @@ pub fn gram_schmidt_3d(v1: Vec3, v2: Vec3, v3: Vec3) -> Option<[Vec3; 3]> {
 /// PROGRAM 11 (Minggu 13): Transformasi linear pada vektor, T(v) = A v.
 ///
 /// `col0` dan `col1` adalah kolom pertama dan kedua dari A.
-pub fn apply_linear_transform(_col0: [f64; 2], _col1: [f64; 2], _v: [f64; 2]) -> [f64; 2] {
-    todo!("Hitung col0 * v[0] + col1 * v[1].")
+pub fn apply_linear_transform(col0: [f64; 2], col1: [f64; 2], v: [f64; 2]) -> [f64; 2] {
+    [
+        col0[0] * v[0] + col1[0] * v[1],
+        col0[1] * v[0] + col1[1] * v[1],
+    ]
 }
 
 /// Transformasi linear pada ruang matriks 2 x 2, T(M) = A M B.
 ///
 /// `a`, `m`, `b` disimpan baris per baris: `a[0]` adalah baris pertama A.
 /// Perkalian dari kiri (A) dan dari kanan (B) keduanya diterapkan.
-pub fn apply_matrix_operator(_a: Mat2, _m: Mat2, _b: Mat2) -> Mat2 {
-    todo!("Hitung (A * M) * B.")
+pub fn apply_matrix_operator(a: Mat2, m: Mat2, b: Mat2) -> Mat2 {
+    // Closure bantu untuk perkalian dua matriks 2x2 (baris x kolom)
+    let mul = |x: Mat2, y: Mat2| -> Mat2 {
+        [
+            [
+                x[0][0] * y[0][0] + x[0][1] * y[1][0],
+                x[0][0] * y[0][1] + x[0][1] * y[1][1],
+            ],
+            [
+                x[1][0] * y[0][0] + x[1][1] * y[1][0],
+                x[1][0] * y[0][1] + x[1][1] * y[1][1],
+            ],
+        ]
+    };
+
+    let am = mul(a, m);
+    mul(am, b)
 }
 
 /// MINGGU 14: Nilai eigen matriks 2 x 2 dari persamaan karakteristik.
